@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: review-engine-config
+  namespace: marketing-platform
+data:
+  REVIEW_ENGINE_ENABLED: "true"
+  LOG_LEVEL: "INFO"
+  LOG_FORMAT: "json"
+  PUBLIC_BASE_URL: "https://opendoor.com"
+  EMAIL_FROM_ADDRESS: "sellers@opendoor.com"
+  EMAIL_FROM_NAME: "Opendoor"
+  EMAIL_REPLY_TO: "feedback@opendoor.com"
+  SMS_QUIET_HOURS_START: "21"
+  SMS_QUIET_HOURS_END: "8"

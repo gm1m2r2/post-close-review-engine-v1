@@ -1,0 +1,64 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: review-engine-scheduler
+  namespace: marketing-platform
+  labels:
+    app.kubernetes.io/name: review-engine
+    app.kubernetes.io/component: scheduler
+spec:
+  # Scheduler must be exactly one pod. APScheduler doesn't clustering-coordinate
+  # across replicas; running 2 would double-fire every job.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: review-engine
+      app.kubernetes.io/component: scheduler
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: review-engine
+        app.kubernetes.io/component: scheduler
+    spec:
+      serviceAccountName: review-engine
+      containers:
+        - name: scheduler
+          image: opendoor/review-engine:1.0.0
+          args: ["scheduler"]
+          envFrom:
+            - configMapRef:
+                name: review-engine-config
+            - secretRef:
+                name: review-engine-secrets
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 1000
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: dashboard-output
+              mountPath: /var/review-engine
+            # snowflake-connector-python needs writable /tmp (OCSP cache,
+            # tempfiles) under readOnlyRootFilesystem=true. Without this the
+            # connector either crashes or re-fetches OCSP on every TLS
+            # handshake. Mirrors the server deployment.
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: dashboard-output
+          persistentVolumeClaim:
+            claimName: review-engine-dashboard
+        - name: tmp
+          emptyDir: {}
+      terminationGracePeriodSeconds: 60

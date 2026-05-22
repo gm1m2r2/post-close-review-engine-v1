@@ -1,0 +1,48 @@
+# Review Engine — runtime configuration
+#
+# Edit live in prod via configmap. Killswitch is `pipeline.enabled`.
+
+pipeline:
+  enabled: true               # FALSE here = no new sends within 1 cycle
+  wait_window_days: 5         # outreach fires this many days after close_date
+  sms_followup_offset_hours: 48
+  cron_interval_minutes: 15
+
+llm:
+  provider: anthropic
+  model: claude-sonnet-4-6
+  # haiku-4-5 cuts cost ~5x at small quality loss — switch here if budget tightens
+  max_tokens_email: 1200
+  max_tokens_sms: 250
+  prompt_version: "2026-05-19.v1"
+
+quality_gate:
+  min_score_to_send: 0.7      # below this → DLQ for human review
+  dlq_alert_threshold: 0.05   # quality-gate fail rate over 1h that pages on-call
+
+sender:
+  email:
+    provider: customer_io
+    from_address: "sellers@opendoor.com"
+    physical_address: "Opendoor Labs Inc., 410 N. Scottsdale Rd. Suite 1600, Tempe AZ 85281"
+  sms:
+    provider: twilio
+    quiet_hours_local: [21, 8]   # don't send SMS between 9pm and 8am recipient-local
+
+attribution:
+  interval_hours: 6
+  lookback_days: 14
+  min_match_confidence: 0.6    # reviews below this don't count as "attributable"
+
+platform_weights:
+  # v1 routes positive responders 50/50 between Trustpilot and BBB. There
+  # is no per-market weighting and no inverse-frequency load balancer.
+  # These values are advisory — the picker in src/sentiment.py is hardcoded
+  # to a uniform choice over POSITIVE_PLATFORMS. Change the tuple there if
+  # you want to skew or add a third destination.
+  trustpilot: 0.50
+  bbb: 0.50
+
+slack:
+  cx_channel_name: "#cx-review-alerts"
+  ops_channel_name: "#review-engine-ops"

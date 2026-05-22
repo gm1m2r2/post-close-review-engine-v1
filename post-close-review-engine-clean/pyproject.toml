@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "review-engine"
+version = "1.0.0"
+description = "Opendoor post-close review engine"
+requires-python = ">=3.11"
+
+[project.scripts]
+review-engine = "src.main:cli"
+
+[tool.setuptools]
+packages = ["src", "src.integrations"]
